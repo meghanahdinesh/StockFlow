@@ -31,3 +31,4 @@ build/
 
 ### VS Code ###
 .vscode/
+stockflow_backup.sql
