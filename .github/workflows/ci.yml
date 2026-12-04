@@ -11,6 +11,20 @@ jobs:
   build:
     runs-on: ubuntu-latest
 
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: testpassword
+          MYSQL_DATABASE: logismart_ai
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -ptestpassword"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+
     steps:
       - name: Checkout source code
         uses: actions/checkout@v4
@@ -22,4 +36,9 @@ jobs:
           distribution: 'temurin'
 
       - name: Build with Maven
+        env:
+          DB_URL: jdbc:mysql://127.0.0.1:3306/logismart_ai
+          DB_USERNAME: root
+          DB_PASSWORD: testpassword
         run: chmod +x mvnw && ./mvnw clean package
+
