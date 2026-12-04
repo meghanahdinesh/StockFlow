@@ -1,0 +1,388 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>StockFlow - Warehouse Management</title>
+    <style>
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background: #f1f4f8;
+            color: #263247;
+        }
+        header {
+            background: #172b4d;
+            color: white;
+            padding: 25px 35px;
+        }
+        header h1 { margin: 0; }
+        main { padding: 30px; }
+        .cards {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+            gap: 20px;
+        }
+        .card {
+            background: white;
+            padding: 25px;
+            border-radius: 10px;
+        }
+        .card h3 { color: #64748b; }
+        .number { font-size: 30px; font-weight: bold; }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>StockFlow</h1>
+        <p>Warehouse Management System</p>
+    </header>
+
+    <main>
+        <h2>Dashboard</h2>
+        <p>Welcome to your warehouse.</p>
+
+        <div class="cards">
+            <div class="card">
+                <h3>Total Products</h3>
+                <div class="number">3</div>
+            </div>
+            <div class="card">
+                <h3>Available Stock</h3>
+                <div class="number">45</div>
+            </div>
+            <div class="card">
+                <h3>Customer Orders</h3>
+                <div class="number">1</div>
+            </div>
+            <div class="card">
+                <h3>Total Expenses</h3>
+                <div class="number">₹140</div>
+            </div>
+        </div>
+        
+<section class="products-section">
+    <h2>Product Inventory</h2>
+    
+<div class="add-product">
+    <h3>Add New Product</h3>
+
+    <form id="productForm">
+        <input type="text" id="sku" placeholder="Product SKU" required>
+
+        <input type="text" id="productName" placeholder="Product Name" required>
+
+        <input type="text" id="category" placeholder="Category" required>
+
+        <input type="text" id="description" placeholder="Description">
+
+        <input type="number" id="unitPrice" placeholder="Unit Price" min="0.01" step="0.01" required>
+
+        <button type="submit">Add Product</button>
+    </form>
+
+    <p id="formMessage"></p>
+</div>
+    
+
+    <table>
+        <thead>
+            <tr>
+                <th>SKU</th>
+                <th>Product Name</th>
+                <th>Category</th>
+                <th>Unit Price</th>
+            </tr>
+        </thead>
+        <tbody id="productTable">
+            <tr>
+                <td colspan="4">Loading products...</td>
+            </tr>
+        </tbody>
+    </table>
+</section>
+
+
+<section class="products-section">
+    <h2>Receive Stock</h2>
+
+    <form id="receiveForm">
+
+        <label>Select Product</label>
+        <select id="receiveProduct" required>
+            <option value="">Loading products...</option>
+        </select>
+
+        <label>Quantity Received</label>
+        <input type="number" id="receiveQuantity"
+               min="1" required placeholder="Enter quantity">
+
+        <label>Warehouse Location</label>
+        <input type="number" id="receiveLocation"
+               value="1" min="1" required>
+
+        <label>Purchase Cost Per Unit (₹)</label>
+        <input type="number" id="receiveCost"
+               min="0.01" step="0.01" required
+               placeholder="Enter unit cost">
+
+        <button type="submit">Receive Stock</button>
+    </form>
+
+    <p id="receiveMessage"></p>
+</section>
+
+<section class="products-section">
+
+    <h2>Place Customer Order</h2>
+
+    <form id="orderForm">
+
+        <label>Customer ID</label>
+        <input type="number" id="orderCustomer"
+               value="1" min="1" required>
+
+        <label>Select Product</label>
+        <select id="orderProduct" required>
+            <option value="">Select Product</option>
+        </select>
+
+        <label>Order Quantity</label>
+        <input type="number" id="orderQuantity"
+               min="1" required placeholder="Enter quantity">
+
+        <button type="submit">Place Order</button>
+
+    </form>
+
+    <p id="orderMessage"></p>
+
+</section>
+
+<section class="products-section">
+
+    <h2>Customer Order History</h2>
+
+    <table>
+        <thead>
+            <tr>
+                <th>Order ID</th>
+                <th>Customer ID</th>
+                <th>Order Date</th>
+                <th>Status</th>
+            </tr>
+        </thead>
+
+        <tbody id="orderTable">
+            <tr>
+                <td colspan="4">Loading orders...</td>
+            </tr>
+        </tbody>
+    </table>
+
+</section>
+
+</main>
+
+<script>
+async function loadProducts() {
+    const response = await fetch('/api/products');
+    const products = await response.json();
+
+    const table = document.getElementById('productTable');
+
+    table.innerHTML = products.map(product => `
+        <tr>
+            <td>${product.sku}</td>
+            <td>${product.productName}</td>
+            <td>${product.category}</td>
+            <td>₹${product.unitPrice}</td>
+        </tr>
+    `).join('');
+}
+
+document.getElementById('productForm').addEventListener('submit', async function(event) {
+    event.preventDefault();
+
+    const product = {
+        sku: document.getElementById('sku').value,
+        productName: document.getElementById('productName').value,
+        category: document.getElementById('category').value,
+        description: document.getElementById('description').value,
+        unitPrice: parseFloat(document.getElementById('unitPrice').value)
+    };
+
+    const response = await fetch('/api/products', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json'
+        },
+        body: JSON.stringify(product)
+    });
+
+    const message = document.getElementById('formMessage');
+
+    if (response.ok) {
+        message.textContent = 'Product added successfully!';
+        this.reset();
+        await loadProducts();
+    } else {
+        message.textContent = 'Could not add product. Please check the details.';
+    }
+});
+
+loadProducts();
+
+
+
+async function loadProductDropdowns() {
+    try {
+        const response = await fetch('/api/products');
+
+        if (!response.ok) {
+            throw new Error('Product API failed');
+        }
+
+        const products = await response.json();
+
+        const dropdownIds = ['receiveProduct', 'orderProduct'];
+
+        dropdownIds.forEach(id => {
+            const dropdown = document.getElementById(id);
+
+            dropdown.innerHTML = '<option value="">Select Product</option>';
+
+            products.forEach(product => {
+                const option = document.createElement('option');
+                option.value = product.productId;
+                option.textContent = product.productName + ' (' + product.sku + ')';
+                dropdown.appendChild(option);
+            });
+        });
+
+    } catch (error) {
+        console.error('Dropdown loading error:', error);
+    }
+}
+
+loadProductDropdowns();
+
+
+async function loadOrderHistory() {
+    const table = document.getElementById('orderTable');
+
+    try {
+        const response = await fetch('/api/orders');
+
+        if (!response.ok) {
+            throw new Error('Could not load orders');
+        }
+
+        const orders = await response.json();
+
+        if (orders.length === 0) {
+            table.innerHTML =
+                '<tr><td colspan="4">No orders found</td></tr>';
+            return;
+        }
+
+        table.innerHTML = orders.map(order => `
+            <tr>
+                <td>${order.orderId}</td>
+                <td>${order.customerId}</td>
+                <td>${order.orderDate || 'Processing'}</td>
+                <td>${order.orderStatus}</td>
+            </tr>
+        `).join('');
+
+    } catch (error) {
+        console.error('Order history error:', error);
+        table.innerHTML =
+            '<tr><td colspan="4">Unable to load orders</td></tr>';
+    }
+}
+
+loadOrderHistory();
+
+document.getElementById('orderForm').addEventListener('submit', async function(event) {
+    event.preventDefault();
+
+    const order = {
+        customerId: Number(document.getElementById('orderCustomer').value),
+        productId: Number(document.getElementById('orderProduct').value),
+        quantity: Number(document.getElementById('orderQuantity').value)
+    };
+
+    const message = document.getElementById('orderMessage');
+
+    try {
+        const response = await fetch('/api/orders', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(order)
+        });
+
+        const result = await response.json();
+
+        if (response.ok) {
+            message.textContent = 'Order #' + result.orderId + ' placed successfully!';
+            message.style.color = 'green';
+            this.reset();
+            document.getElementById('orderCustomer').value = 1;
+        } else {
+            message.textContent = result.message || 'Order failed.';
+            message.style.color = 'red';
+        }
+    } catch (error) {
+        message.textContent = 'Server connection failed.';
+        message.style.color = 'red';
+    }
+});
+
+document.getElementById('receiveForm').addEventListener('submit', async function(event) {
+
+    event.preventDefault();
+
+    const batch = {
+        productId: Number(document.getElementById('receiveProduct').value),
+        quantityReceived: Number(document.getElementById('receiveQuantity').value),
+        quantityRemaining: Number(document.getElementById('receiveQuantity').value),
+        locationId: Number(document.getElementById('receiveLocation').value),
+        unitCost: Number(document.getElementById('receiveCost').value)
+    };
+
+    const message = document.getElementById('receiveMessage');
+
+    try {
+        const response = await fetch('/api/inventory/receive', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify(batch)
+        });
+
+        if (response.ok) {
+            message.textContent = 'Stock received successfully!';
+            message.style.color = 'green';
+            this.reset();
+            document.getElementById('receiveLocation').value = 1;
+        } else {
+            const errorText = await response.text();
+            console.error('Receive stock failed:', errorText);
+            message.textContent = 'Could not receive stock. Check the details.';
+            message.style.color = 'red';
+        }
+
+    } catch (error) {
+        console.error('Stock receiving error:', error);
+        message.textContent = 'Server connection failed.';
+        message.style.color = 'red';
+    }
+});
+
+</script>
+
+</body>
+</html>
